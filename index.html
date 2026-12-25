@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game 5 Years - Fun Learning Games</title>
+<style>
+  :root { --bg:#1e1b4b; --card:#312e81; --accent:#facc15; --ok:#22c55e; --bad:#ef4444; --text:#f8fafc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Arial, sans-serif; background: var(--bg); color: var(--text);
+         min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:20px; }
+  h1 { color: var(--accent); margin: 8px 0 12px; text-align:center; }
+  .diff-tag { color: var(--accent); font-size:18px; margin:0 0 10px; min-height:22px; }
+  .diff-bar { display:flex; gap:12px; margin-bottom:20px; }
+  .diff-btn { background:none; border:2px solid var(--accent); color:var(--accent); border-radius:14px;
+              padding:10px 22px; font-size:20px; cursor:pointer; }
+  .diff-btn.active { background:var(--accent); color:#1e1b4b; font-weight:bold; }
+  .menu { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px; width:100%; max-width:800px; }
+  .tile { background: var(--card); border:none; border-radius:20px; padding:28px 16px; font-size:22px; color:var(--text);
+          cursor:pointer; transition: transform .1s; }
+  .tile:hover { transform: scale(1.04); }
+  .tile span { display:block; font-size:48px; margin-bottom:8px; }
+  .screen { width:100%; max-width:700px; display:none; flex-direction:column; align-items:center; gap:18px; }
+  .screen.active { display:flex; }
+  .back { background:none; border:2px solid var(--text); color:var(--text); border-radius:12px; padding:8px 16px; cursor:pointer; font-size:16px; }
+  .score { font-size:20px; }
+  .question { font-size:64px; font-weight:bold; background: var(--card); padding:24px 40px; border-radius:24px; }
+  .choices { display:grid; grid-template-columns: repeat(2, 1fr); gap:14px; width:100%; max-width:420px; }
+  .choice, .letter-btn { background:#4338ca; border:none; border-radius:16px; padding:22px; font-size:34px; color:var(--text); cursor:pointer; }
+  .choice:hover, .letter-btn:hover { background:#6366f1; }
+  .correct { background: var(--ok) !important; }
+  .wrong { background: var(--bad) !important; }
+  .feedback { font-size:24px; min-height:32px; }
+  .word-display { font-size:44px; letter-spacing:6px; background:var(--card); padding:18px 26px; border-radius:20px; }
+  .letters { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; max-width:520px; }
+  .letter-btn { padding:14px 18px; font-size:28px; }
+  .grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; width:100%; max-width:460px; }
+  .card-btn { aspect-ratio:1; font-size:40px; border:none; border-radius:14px; background:#4338ca; cursor:pointer; color:var(--text); }
+  .card-btn.flipped { background: #e0e7ff; }
+  .card-btn.matched { background: var(--ok); }
+  .big { font-size:36px; color:var(--accent); }
+</style>
+</head>
+<body>
+<h1>Fun Learning Games</h1>
+<p class="diff-tag" id="diffTag"></p>
+
+<div class="diff-bar" id="diffBar">
+  <button class="diff-btn" onclick="setDifficulty(0)">Easy</button>
+  <button class="diff-btn active" onclick="setDifficulty(1)">Medium</button>
+  <button class="diff-btn" onclick="setDifficulty(2)">Hard</button>
+</div>
+
+<div class="menu" id="menu">
+  <button class="tile" onclick="show('math')"><span>&#10133;</span>Maths</button>
+  <button class="tile" onclick="show('spell')"><span>&#128292;</span>Spelling</button>
+  <button class="tile" onclick="show('memory')"><span>&#127183;</span>Memory Match</button>
+  <button class="tile" onclick="show('count')"><span>&#128290;</span>Counting</button>
+  <button class="tile" onclick="show('odd')"><span>&#129300;</span>Odd One Out</button>
+  <button class="tile" onclick="show('colour')"><span>&#127752;</span>Colours</button>
+  <button class="tile" onclick="show('miss')"><span>&#128301;</span>Missing Letter</button>
+</div>
+
+<!-- MATHS -->
+<div class="screen" id="math">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Score: <span id="mathScore">0</span> &middot; Level: <span id="mathLevel">1</span></div>
+  <div class="question" id="mathQ">?</div>
+  <div class="choices" id="mathChoices"></div>
+  <div class="feedback" id="mathFb"></div>
+</div>
+
+<!-- SPELLING -->
+<div class="screen" id="spell">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Score: <span id="spellScore">0</span></div>
+  <div style="font-size:90px" id="spellEmoji">?</div>
+  <div class="word-display" id="spellWord">_ _ _</div>
+  <div class="letters" id="spellLetters"></div>
+  <div class="feedback" id="spellFb"></div>
+</div>
+
+<!-- MEMORY -->
+<div class="screen" id="memory">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Moves: <span id="memMoves">0</span> &middot; Pairs found: <span id="memPairs">0</span>/<span id="memTotal">8</span></div>
+  <div class="grid" id="memGrid"></div>
+  <div class="feedback big" id="memFb"></div>
+  <button class="back" onclick="newMemory()">New game</button>
+</div>
+
+<!-- COUNTING -->
+<div class="screen" id="count">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Score: <span id="countScore">0</span></div>
+  <div class="word-display" id="countPics" style="font-size:36px;max-width:620px;line-height:1.4"></div>
+  <div class="question" id="countQ">How many?</div>
+  <div class="choices" id="countChoices"></div>
+  <div class="feedback" id="countFb"></div>
+</div>
+
+<!-- ODD ONE OUT -->
+<div class="screen" id="odd">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Score: <span id="oddScore">0</span></div>
+  <div class="question" style="font-size:22px">Which one is different?</div>
+  <div class="grid" id="oddGrid" style="max-width:480px"></div>
+  <div class="feedback" id="oddFb"></div>
+</div>
+
+<!-- COLOURS -->
+<div class="screen" id="colour">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Score: <span id="colScore">0</span></div>
+  <div class="question" id="colWord">RED</div>
+  <div class="feedback">Tap the matching colour</div>
+  <div class="choices" id="colChoices"></div>
+  <div class="feedback" id="colFb"></div>
+</div>
+
+<!-- MISSING LETTER -->
+<div class="screen" id="miss">
+  <button class="back" onclick="show('menu')">&larr; Menu</button>
+  <div class="score">Score: <span id="missScore">0</span> &middot; Level: <span id="missLevel">3 letters</span></div>
+  <div class="question" style="font-size:22px">Which letter is missing?</div>
+  <div style="font-size:90px" id="missEmoji">?</div>
+  <div class="word-display" id="missWord">_ _ _</div>
+  <div class="letters" id="missChoices"></div>
+  <div class="feedback" id="missFb"></div>
+</div>
+
+<script>
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const praise = ["Great job!", "Super!", "Well done!", "Amazing!", "You're a star!"];
+const oops = ["Almost! Try again.", "Nearly there!", "Give it another go!"];
+
+/* ---------- DIFFICULTY (0 = easy, 1 = medium, 2 = hard) ---------- */
+let difficulty = 1;
+const diffNames = ['Easy', 'Medium', 'Hard'];
+function setDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach((b, i) => b.classList.toggle('active', i === d));
+}
+
+const gameIds = ['math','spell','memory','count','odd','colour','miss'];
+function show(id) {
+  const onMenu = id === 'menu';
+  document.getElementById('menu').style.display = onMenu ? 'grid' : 'none';
+  document.getElementById('diffBar').style.display = onMenu ? 'flex' : 'none';
+  document.getElementById('diffTag').textContent = onMenu ? '' : 'Difficulty: ' + diffNames[difficulty];
+  gameIds.forEach(s => document.getElementById(s).classList.toggle('active', s === id));
+  if (id === 'math') newMath();
+  if (id === 'spell') newSpell();
+  if (id === 'memory') newMemory();
+  if (id === 'count') newCount();
+  if (id === 'odd') newOdd();
+  if (id === 'colour') newColour();
+  if (id === 'miss') newMiss();
+}
+
+/* ---------- MATHS (easy: adding; medium/hard: take-away too; bigger numbers as you score) ---------- */
+let mathScore = 0, mathAnswer = 0;
+function newMath() {
+  const level = Math.floor(mathScore / 5) + 1;
+  document.getElementById('mathLevel').textContent = level;
+  const max = [6, 12, 25][difficulty] + (level - 1) * (difficulty === 0 ? 2 : 4);
+  let a = rand(max) + 1, b = rand(max) + 1;
+  const subChance = [0, level > 1 ? 0.5 : 0, 0.5][difficulty];
+  const op = Math.random() < subChance ? '-' : '+';
+  if (op === '-' && b > a) [a, b] = [b, a];
+  mathAnswer = op === '+' ? a + b : a - b;
+  document.getElementById('mathQ').textContent = `${a} ${op} ${b} = ?`;
+  const count = difficulty === 0 ? 3 : 4;
+  const opts = new Set([mathAnswer]);
+  while (opts.size < count) {
+    const v = mathAnswer + rand(7) - 3;
+    if (v >= 0) opts.add(v);
+  }
+  const box = document.getElementById('mathChoices');
+  box.innerHTML = '';
+  shuffle([...opts]).forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = v;
+    btn.onclick = () => answerMath(btn, v);
+    box.appendChild(btn);
+  });
+  document.getElementById('mathFb').textContent = '';
+}
+function answerMath(btn, v) {
+  if (v === mathAnswer) {
+    btn.classList.add('correct');
+    mathScore++;
+    document.getElementById('mathScore').textContent = mathScore;
+    document.getElementById('mathFb').textContent = praise[rand(praise.length)];
+    setTimeout(newMath, 900);
+  } else {
+    btn.classList.add('wrong');
+    document.getElementById('mathFb').textContent = oops[rand(oops.length)];
+  }
+}
+
+/* ---------- SPELLING (easy: 3 letters, medium: 3-4, hard: 4-5; more decoy letters as it gets harder) ---------- */
+const words = [
+  { w: "CAT", e: "\u{1F431}" }, { w: "DOG", e: "\u{1F436}" }, { w: "SUN", e: "☀️" },
+  { w: "CUP", e: "☕" }, { w: "BUS", e: "\u{1F68C}" }, { w: "HAT", e: "\u{1F3A9}" },
+  { w: "BEE", e: "\u{1F41D}" }, { w: "FISH", e: "\u{1F41F}" }, { w: "TREE", e: "\u{1F333}" },
+  { w: "FROG", e: "\u{1F438}" }, { w: "STAR", e: "⭐" }, { w: "BOOK", e: "\u{1F4D6}" },
+  { w: "APPLE", e: "\u{1F34E}" }, { w: "HORSE", e: "\u{1F434}" }, { w: "LEMON", e: "\u{1F34B}" },
+  { w: "SNAKE", e: "\u{1F40D}" }
+];
+let spellScore = 0, spellCurrent = null, spellPos = 0;
+function newSpell() {
+  const [minL, maxL] = [[3, 3], [3, 4], [4, 5]][difficulty];
+  const pool = words.filter(x => x.w.length >= minL && x.w.length <= maxL);
+  spellCurrent = pool[rand(pool.length)];
+  spellPos = 0;
+  document.getElementById('spellEmoji').textContent = spellCurrent.e;
+  renderSpellWord();
+  const letters = new Set(spellCurrent.w.split(''));
+  const decoyPool = 'ABCDEFGHIJKLMNOPRSTUVWY'.split('').filter(c => !letters.has(c));
+  const extra = shuffle(decoyPool).slice(0, [2, 4, 6][difficulty]);
+  const all = shuffle([...spellCurrent.w.split(''), ...extra]);
+  const box = document.getElementById('spellLetters');
+  box.innerHTML = '';
+  all.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'letter-btn';
+    b.textContent = c;
+    b.onclick = () => pickLetter(b, c);
+    box.appendChild(b);
+  });
+  document.getElementById('spellFb').textContent = '';
+}
+function renderSpellWord() {
+  const shown = spellCurrent.w.split('').map((c, i) => i < spellPos ? c : '_').join(' ');
+  document.getElementById('spellWord').textContent = shown;
+}
+function pickLetter(btn, c) {
+  if (c === spellCurrent.w[spellPos]) {
+    btn.disabled = true;
+    btn.style.background = 'var(--ok)';
+    spellPos++;
+    renderSpellWord();
+    if (spellPos === spellCurrent.w.length) {
+      spellScore++;
+      document.getElementById('spellScore').textContent = spellScore;
+      document.getElementById('spellFb').textContent = praise[rand(praise.length)];
+      setTimeout(newSpell, 1200);
+    }
+  } else {
+    btn.style.background = 'var(--bad)';
+    document.getElementById('spellFb').textContent = oops[rand(oops.length)];
+  }
+}
+
+/* ---------- MEMORY MATCH (easy: 6 pairs, medium: 8, hard: 12) ---------- */
+const memSymbols = ["\u{1F34E}","\u{1F34C}","\u{1F347}","\u{1F353}","\u{1F436}","\u{1F431}",
+                    "\u{1F430}","\u{1F438}","\u{1F34D}","\u{1F349}","\u{1F34B}","\u{1F352}"];
+let memFirst = null, memLock = false, memMoves = 0, memPairs = 0, memTotal = 0;
+function newMemory() {
+  memTotal = [6, 8, 12][difficulty];
+  const deck = shuffle([...memSymbols.slice(0, memTotal), ...memSymbols.slice(0, memTotal)]);
+  memFirst = null; memLock = false; memMoves = 0; memPairs = 0;
+  document.getElementById('memMoves').textContent = 0;
+  document.getElementById('memPairs').textContent = 0;
+  document.getElementById('memTotal').textContent = memTotal;
+  document.getElementById('memFb').textContent = '';
+  const grid = document.getElementById('memGrid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = difficulty === 0 ? 'repeat(3, 1fr)' : 'repeat(4, 1fr)';
+  deck.forEach(sym => {
+    const b = document.createElement('button');
+    b.className = 'card-btn';
+    b.dataset.sym = sym;
+    b.textContent = '?';
+    b.onclick = () => flipCard(b);
+    grid.appendChild(b);
+  });
+}
+function flipCard(b) {
+  if (memLock || b.classList.contains('flipped') || b.classList.contains('matched')) return;
+  b.textContent = b.dataset.sym;
+  b.classList.add('flipped');
+  if (!memFirst) { memFirst = b; return; }
+  memMoves++;
+  document.getElementById('memMoves').textContent = memMoves;
+  if (memFirst.dataset.sym === b.dataset.sym) {
+    memFirst.classList.replace('flipped', 'matched');
+    b.classList.replace('flipped', 'matched');
+    memFirst = null;
+    memPairs++;
+    document.getElementById('memPairs').textContent = memPairs;
+    if (memPairs === memTotal) document.getElementById('memFb').textContent = "You did it! Well done!";
+  } else {
+    memLock = true;
+    const a = memFirst, c = b;
+    memFirst = null;
+    setTimeout(() => {
+      [a, c].forEach(x => { x.classList.remove('flipped'); x.textContent = '?'; });
+      memLock = false;
+    }, 800);
+  }
+}
+
+/* ---------- COUNTING (easy: 1-5, medium: 1-8, hard: 5-12; closer decoy numbers as it gets harder) ---------- */
+let countScore = 0, countAnswer = 0;
+const countEmoji = ["\u{1F34E}","⭐","\u{1F431}","\u{1F436}","\u{1F33B}","\u{1F34A}"];
+function newCount() {
+  const [lo, hi] = [[1, 5], [1, 8], [5, 12]][difficulty];
+  const pic = countEmoji[rand(countEmoji.length)];
+  countAnswer = lo + rand(hi - lo + 1);
+  document.getElementById('countPics').textContent = pic.repeat(countAnswer);
+  const count = difficulty === 0 ? 3 : 4;
+  const spread = difficulty === 2 ? 2 : 3;
+  const opts = new Set([countAnswer]);
+  while (opts.size < count) {
+    const v = countAnswer + rand(2 * spread + 1) - spread;
+    if (v >= 1 && v <= hi + 3) opts.add(v);
+  }
+  const box = document.getElementById('countChoices');
+  box.innerHTML = '';
+  shuffle([...opts]).forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = v;
+    btn.onclick = () => {
+      if (v === countAnswer) {
+        btn.classList.add('correct');
+        countScore++;
+        document.getElementById('countScore').textContent = countScore;
+        document.getElementById('countFb').textContent = praise[rand(praise.length)];
+        setTimeout(newCount, 900);
+      } else {
+        btn.classList.add('wrong');
+        document.getElementById('countFb').textContent = oops[rand(oops.length)];
+      }
+    };
+    box.appendChild(btn);
+  });
+  document.getElementById('countFb').textContent = '';
+}
+
+/* ---------- ODD ONE OUT (easy: 3 pictures, medium: 4, hard: 6) ---------- */
+let oddScore = 0;
+const oddSets = [
+  { same: "\u{1F7E5}", odd: "\u{1F7E6}" },   // red square vs blue square
+  { same: "\u{1F34E}", odd: "\u{1F34A}" },   // apple vs orange
+  { same: "\u{1F436}", odd: "\u{1F431}" },   // dog vs cat
+  { same: "⭐",    odd: "❤️" },// star vs heart
+  { same: "\u{1F7E2}", odd: "\u{1F7E1}" },   // green circle vs yellow circle
+  { same: "\u{1F98B}", odd: "\u{1F41D}" }    // butterfly vs bee
+];
+function newOdd() {
+  const s = oddSets[rand(oddSets.length)];
+  const n = [3, 4, 6][difficulty];
+  const cols = [3, 4, 3][difficulty];
+  const grid = document.getElementById('oddGrid');
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  const cells = shuffle([s.odd, ...Array(n - 1).fill(s.same)]);
+  grid.innerHTML = '';
+  cells.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'card-btn';
+    b.textContent = c;
+    b.onclick = () => {
+      if (c === s.odd) {
+        b.classList.add('correct');
+        oddScore++;
+        document.getElementById('oddScore').textContent = oddScore;
+        document.getElementById('oddFb').textContent = praise[rand(praise.length)];
+        setTimeout(newOdd, 900);
+      } else {
+        b.classList.add('wrong');
+        document.getElementById('oddFb').textContent = oops[rand(oops.length)];
+      }
+    };
+    grid.appendChild(b);
+  });
+  document.getElementById('oddFb').textContent = '';
+}
+
+/* ---------- COLOURS (easy: 2 choices, medium: 4, hard: 6) ---------- */
+let colScore = 0, colAnswer = null;
+const colours = [
+  { name: "RED", hex: "#ef4444" }, { name: "BLUE", hex: "#3b82f6" },
+  { name: "GREEN", hex: "#22c55e" }, { name: "YELLOW", hex: "#facc15" },
+  { name: "ORANGE", hex: "#f97316" }, { name: "PURPLE", hex: "#a855f7" }
+];
+function newColour() {
+  colAnswer = colours[rand(colours.length)];
+  const word = document.getElementById('colWord');
+  word.textContent = colAnswer.name;
+  word.style.color = colours[(colours.indexOf(colAnswer) + 1) % colours.length].hex;
+  const n = [2, 4, 6][difficulty];
+  const others = shuffle(colours.filter(c => c !== colAnswer)).slice(0, n - 1);
+  const box = document.getElementById('colChoices');
+  box.innerHTML = '';
+  shuffle([colAnswer, ...others]).forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.style.background = c.hex;
+    b.textContent = ' ';
+    b.onclick = () => {
+      if (c === colAnswer) {
+        b.classList.add('correct');
+        colScore++;
+        document.getElementById('colScore').textContent = colScore;
+        document.getElementById('colFb').textContent = praise[rand(praise.length)];
+        setTimeout(newColour, 900);
+      } else {
+        b.classList.add('wrong');
+        document.getElementById('colFb').textContent = oops[rand(oops.length)];
+      }
+    };
+    box.appendChild(b);
+  });
+  document.getElementById('colFb').textContent = '';
+}
+
+/* ---------- MISSING LETTER (easy: 3 letters; medium: 3 to 5 letters; hard: 4 to 5 letters) ---------- */
+/* Words use only the Phonics group 1 letters: s, a, t, i, p, n (each has a picture) */
+const missWords = [
+  { w: "sat", e: "\u{1F9D8}" }, { w: "pat", e: "\u{1F436}" }, { w: "tap", e: "\u{1F6B0}" },
+  { w: "nap", e: "\u{1F634}" }, { w: "pan", e: "\u{1F373}" }, { w: "tan", e: "☀️" },
+  { w: "tip", e: "\u{1F4B0}" }, { w: "pit", e: "\u{1F573}️" }, { w: "sip", e: "\u{1F964}" },
+  { w: "pin", e: "\u{1F4CC}" }, { w: "tin", e: "\u{1F96B}" }, { w: "sap", e: "\u{1F333}" },
+  { w: "nip", e: "\u{1F99F}" }, { w: "ant", e: "\u{1F41C}" },
+  { w: "spin", e: "\u{1F300}" }, { w: "snap", e: "\u{1F4F8}" }, { w: "pins", e: "\u{1F4CC}" },
+  { w: "tips", e: "\u{1F4B0}" }, { w: "taps", e: "\u{1F6B0}" }, { w: "pans", e: "\u{1F373}" },
+  { w: "pats", e: "\u{1F436}" }, { w: "tans", e: "☀️" }, { w: "pint", e: "\u{1F37A}" },
+  { w: "pain", e: "\u{1F915}" }, { w: "pant", e: "\u{1F456}" }, { w: "tins", e: "\u{1F96B}" },
+  { w: "pants", e: "\u{1F456}" }, { w: "paint", e: "\u{1F3A8}" }, { w: "satin", e: "\u{1F380}" },
+  { w: "saint", e: "\u{1F607}" }, { w: "pains", e: "\u{1F915}" }
+];
+let missScore = 0, missWord = '', missIdx = 0;
+function missLength() {
+  if (difficulty === 0) return 3;
+  if (difficulty === 1) return missScore < 4 ? 3 : (missScore < 8 ? 4 : 5);
+  return missScore < 4 ? 4 : 5;
+}
+function newMiss() {
+  const len = missLength();
+  const list = missWords.filter(x => x.w.length === len);
+  const pick = list[rand(list.length)];
+  missWord = pick.w;
+  document.getElementById('missEmoji').textContent = pick.e;
+  missIdx = rand(missWord.length);
+  document.getElementById('missLevel').textContent = len + ' letters';
+  renderMiss(false);
+  const correct = missWord[missIdx];
+  // Decoy letters come from the same Phonics group 1 letters
+  const pool = 'satpin'.split('').filter(c => c !== correct);
+  // Harder levels offer more letter choices to pick from
+  const extraChoices = (len === 3 ? 2 : (len === 4 ? 3 : 4)) + (difficulty === 2 ? 1 : 0);
+  const opts = shuffle([correct, ...shuffle(pool).slice(0, extraChoices)]);
+  const box = document.getElementById('missChoices');
+  box.innerHTML = '';
+  opts.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'letter-btn';
+    b.textContent = c;
+    b.onclick = () => {
+      if (c === correct) {
+        b.style.background = 'var(--ok)';
+        missScore++;
+        document.getElementById('missScore').textContent = missScore;
+        renderMiss(true);
+        document.getElementById('missFb').textContent = praise[rand(praise.length)];
+        setTimeout(newMiss, 1100);
+      } else {
+        b.style.background = 'var(--bad)';
+        b.disabled = true;
+        document.getElementById('missFb').textContent = oops[rand(oops.length)];
+      }
+    };
+    box.appendChild(b);
+  });
+  document.getElementById('missFb').textContent = '';
+}
+function renderMiss(solved) {
+  const shown = missWord.split('').map((c, i) => (solved || i !== missIdx) ? c : '_').join(' ');
+  document.getElementById('missWord').textContent = shown;
+}
+
+show('menu');
+</script>
+</body>
+</html>
