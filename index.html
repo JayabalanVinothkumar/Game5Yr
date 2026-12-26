@@ -41,10 +41,11 @@ button:focus-visible, .node:focus-visible { outline:.5vmin solid var(--ink); out
 img { display:block; pointer-events:none; -webkit-user-drag:none; }
 svg { display:block; overflow:visible; }
 .letter { font-family:Andika, Grandstander, sans-serif; font-weight:700; }
-.screen { position:fixed; inset:0; visibility:hidden; }
-.screen.on { visibility:visible; }
+/* Only the screen in use is laid out. Hidden ones kept animating and used up a phone's memory. */
+.screen { position:fixed; inset:0; display:none; }
+.screen.on { display:block; }
 #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:50; }
-#wipe { position:fixed; inset:0; z-index:40; background:var(--coral); clip-path:circle(0 at 50% 50%); pointer-events:none; }
+#wipe { position:fixed; inset:0; z-index:40; background:var(--coral); display:none; pointer-events:none; }
 
 /* chunky toy buttons */
 .toy { --c:var(--milk); --e:#d9c9a6; background:var(--c); box-shadow:0 calc(var(--u)*.9) 0 var(--e);
@@ -60,7 +61,7 @@ svg { display:block; overflow:visible; }
 
 /* title */
 #title { background:var(--sky); }
-#title .bg, #game .bg { position:absolute; inset:0; } .bg svg { width:100%; height:100%; }
+#title .bg, #game .bg { position:absolute; inset:0; } .bg { overflow:hidden; } .bg > svg:first-child { width:100%; height:100%; overflow:hidden; }
 #title .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding-bottom:4vh; }
 #logo { margin:0; font-size:calc(var(--u)*13); line-height:.95; font-weight:900; text-align:center; color:var(--milk); }
 @media (orientation:portrait) { #logo { font-size:calc(var(--u)*11); } }
@@ -72,7 +73,7 @@ svg { display:block; overflow:visible; }
 /* map */
 #mapscroll { position:absolute; inset:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; touch-action:pan-x; }
 #mapscroll::-webkit-scrollbar { display:none; }
-#world { height:100%; width:max(260vh, 100vw); cursor:grab; }
+#world { overflow:hidden; height:100%; width:max(260vh, 100vw); cursor:grab; }
 .node { cursor:pointer; outline:none; }
 .node .art { transition:transform .3s var(--spring); transform-box:fill-box; transform-origin:50% 100%; }
 .node:hover .art, .node:focus-visible .art { transform:scale(1.07); }
@@ -112,7 +113,7 @@ svg { display:block; overflow:visible; }
 @media (orientation:portrait) { .choice { width:calc(var(--u)*10.6); height:calc(var(--u)*10.6); font-size:calc(var(--u)*7); } }
 .choice.letter { padding-bottom:.12em; }
 .choice img, .choice svg { width:78%; height:78%; }
-.dim { opacity:.28; filter:saturate(.3); pointer-events:none; }
+.dim { opacity:.28; pointer-events:none; }   /* no filters on things that move: they are costly on iPhone and iPad */
 .shake { animation:shake .45s; } .glow { animation:glow .7s ease-in-out infinite; z-index:2; }
 .good { --c:var(--leaf) !important; --e:#3f8a27 !important; color:#fff; }
 .pop { animation:popin .4s var(--spring) backwards; animation-delay:calc(var(--i,0)*70ms); }
@@ -190,7 +191,7 @@ svg { display:block; overflow:visible; }
 
 /* reward, house, grown-ups */
 #reward { background:linear-gradient(#ffd977, #ff9d6b); z-index:10; }
-#reward .rays { position:absolute; left:50%; top:45%; width:220vmax; height:220vmax; margin:-110vmax; background:repeating-conic-gradient(rgba(255,255,255,.2) 0 10deg, transparent 0 20deg); border-radius:50%; animation:spin 60s linear infinite; }
+#reward .rays { position:absolute; inset:0; background:repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,.2) 0 10deg, transparent 0 20deg); }
 #reward .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u)*2.4); }
 #rstage { height:calc(var(--u)*36); display:grid; place-items:center; } #rstage > * { width:calc(var(--u)*30); }
 #rstars { display:flex; flex-wrap:wrap; justify-content:center; gap:calc(var(--u)*.6); min-height:calc(var(--u)*7); max-width:94vw; } #rstars svg { width:calc(var(--u)*6.4); }
@@ -254,7 +255,7 @@ svg { display:block; overflow:visible; }
 @keyframes popin { from { transform:scale(0); opacity:0; } }
 @keyframes hopin { 40% { transform:translateY(-9%) scale(1.03); } 60% { transform:translateY(0) scale(1.05,.95); } }
 @keyframes shake { 20%,60% { transform:translateX(-7%) rotate(-3deg); } 40%,80% { transform:translateX(7%) rotate(3deg); } }
-@keyframes glow { 50% { transform:scale(1.13); filter:drop-shadow(0 0 calc(var(--u)*1.6) #fff) brightness(1.08); } }
+@keyframes glow { 50% { transform:scale(1.15); } }
 @keyframes seghop { 40% { transform:translateY(-45%); } }
 @keyframes crawl { 20% { transform:scaleX(.9); } 40% { transform:translateX(5vw); } 55% { transform:translateX(5vw) scaleX(.9); } to { transform:translateX(130vw); } }
 @keyframes breathe { 50% { transform:scale(1.02,.975); } }
@@ -265,12 +266,11 @@ svg { display:block; overflow:visible; }
 @keyframes wave { from { transform:rotate(-80deg); } to { transform:rotate(-125deg); } }
 @keyframes walk { from { transform:rotate(-7deg) translateY(0); } to { transform:rotate(7deg) translateY(-14px); } }
 @keyframes wiggle { 0%,100% { transform:rotate(-5deg); } 50% { transform:rotate(5deg); } }
-@keyframes spin { to { transform:rotate(1turn); } }
-@keyframes drift { from { transform:translateX(-300px); } to { transform:translateX(var(--w)); } }
+@keyframes drift { from { transform:translateX(-40vmin); } to { transform:translateX(105vw); } }
 @keyframes puff { from { transform:scale(.3); opacity:.9; } to { transform:translate(-40px,-70px) scale(1.5); opacity:0; } }
-.cloud { animation:drift var(--t) linear infinite; animation-delay:var(--d); } .smoke { animation:puff 1.6s ease-out infinite; transform-box:fill-box; transform-origin:50% 50%; }
+.cloud { position:absolute; left:0; pointer-events:none; animation:drift var(--t) linear infinite; animation-delay:var(--d); } .smoke { animation:puff 1.6s ease-out infinite; transform-box:fill-box; transform-origin:50% 50%; }
 @media (prefers-reduced-motion:reduce) {
-  .cloud, .rays, #logo span, .critter img, .soap, .balloon, .o, .pip .body, .pip .sprout, .smoke { animation:none !important; }
+  .cloud, #logo span, .critter img, .soap, .balloon, .o, .pip .body, .pip .sprout, .smoke { animation:none !important; }
 }
 </style>
 </head>
@@ -335,7 +335,7 @@ addEventListener('unhandledrejection', e => { if (e.reason === STOP) e.preventDe
 
 /* ---------- saved progress ---------- */
 const LEVELS = ['Easy', 'Medium', 'Hard'], KEY = 'pips-island-1';
-const fresh = () => ({ stars: 0, rounds: 0, pod: 0, friends: [], owned: ['c0'], wear: { c: 'c0', h: '', f: '' }, stats: {}, opts: { voice: true, music: true, sfx: true } });
+const fresh = () => ({ stars: 0, rounds: 0, pod: 0, friends: [], owned: ['c0'], wear: { c: 'c0', h: '', f: '' }, stats: {}, open: null, restarts: 0, opts: { voice: true, music: true, sfx: true } });
 let save = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...fresh(), ...s, opts: { ...fresh().opts, ...s.opts } }; } catch { /* private window: play without saving */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* same */ } };
@@ -354,12 +354,14 @@ function startAudio() {
 }
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 
-const decoded = {};
+let decoded = {};   /* emptied now and then to save memory; clips are decoded again when needed */
 function clip(id) {
   if (!VOICE[id]) return Promise.resolve(null);
+  if (!decoded[id] && Object.keys(decoded).length > 40) decoded = {};
   return decoded[id] ||= new Promise(ok => {
+    setTimeout(ok, 1500, null);   /* a clip that will not decode is skipped, so it can never hold up a game */
     const b = atob(VOICE[id]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
-    ac.decodeAudioData(a.buffer, ok, () => ok(null));
+    ac.decodeAudioData(a.buffer, ok, () => ok(null))?.catch?.(() => {});
   });
 }
 let talk = 0, speaking = null;
@@ -373,7 +375,7 @@ async function say(...ids) {
     const buf = await clip(id); if (me !== talk) return false; if (!buf) continue;
     await new Promise(done => {
       const s = speaking = ac.createBufferSource(); s.buffer = buf; s.connect(voiceBus);
-      const end = () => { clearTimeout(guard); done(); };
+      const end = () => { clearTimeout(guard); s.disconnect(); done(); };
       const guard = setTimeout(end, buf.duration * 1000 + 400);       /* if the tab's audio is held back, carry on */
       s.onended = end; s.start(); document.body.classList.add('talking');
       musicBus.gain.setTargetAtTime(.12, ac.currentTime, .08);
@@ -384,11 +386,11 @@ async function say(...ids) {
 }
 function quietMouth() { document.body.classList.remove('talking'); if (ac) musicBus.gain.setTargetAtTime(.34, ac.currentTime + .2, .3); }
 function mouth() {
-  const d = new Uint8Array(ear.fftSize);
+  const d = new Uint8Array(ear.fftSize); let last = '';
   (function tick() {
     if (document.body.classList.contains('talking')) {
       ear.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128));
-      document.documentElement.style.setProperty('--m', Math.min(1, m / 60).toFixed(2));
+      const open = Math.min(1, m / 60).toFixed(1); if (open !== last) { last = open; $$('.screen.on .pip').forEach(p => p.style.setProperty('--m', open)); }
     }
     requestAnimationFrame(tick);
   })();
@@ -399,14 +401,14 @@ function tone(n, at = 0, len = .3, vol = .4, type = 'triangle', bus = sfxBus, sl
   const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(hz(n), t); if (slide) o.frequency.exponentialRampToValueAtTime(hz(n + slide), t + len);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len);
-  o.connect(g).connect(bus); o.start(t); o.stop(t + len + .05);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + len + .05); o.onended = () => { o.disconnect(); g.disconnect(); };
 }
 function noise(at = 0, len = .12, vol = .3, freq = 1800) {
   if (!ac || !save.opts.sfx) return;
   const t = ac.currentTime + at, b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
-  s.connect(f).connect(g).connect(sfxBus); s.start(t);
+  s.connect(f).connect(g).connect(sfxBus); s.start(t); s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect(); };
 }
 const sfx = {
   tap: () => tone(76, 0, .09, .25, 'sine'), pop: () => { noise(0, .09, .7, 1400); tone(84, 0, .12, .3, 'sine', sfxBus, -14); },
@@ -456,7 +458,8 @@ const burstAt = (e, n, cols) => fx.burst(...centre(e), n, cols);
 
 /* ---------- moving things ---------- */
 const slide = async (e, frames, o) => { if (!e.isConnected) await new Promise(requestAnimationFrame);   /* still being built: start once it is on the page */
-  const a = e.animate(frames, { fill: 'forwards', easing: 'ease-in-out', ...o }); return a.finished.catch(() => {}); };
+  const a = e.animate(frames, { fill: 'forwards', easing: 'ease-in-out', ...o });
+  try { await a.finished; if (a.effect.getTiming().fill === 'forwards') a.commitStyles(); a.cancel(); } catch { /* it left the page */ } };
 /* Fly an element on an arc until it sits on another element */
 async function flyTo(e, target, { ms = 480, shrink = 1, lift = 12 } = {}) {
   const s = scene; e.style.zIndex = 9;
@@ -497,7 +500,7 @@ const icon = {
   hat: `<svg viewBox="0 0 100 100"><path d="M24 66Q24 18 50 18T76 66Z" fill="#c2387a"/><path d="M6 68Q50 46 94 68 96 82 50 82T6 68Z" fill="#2a2340"/><path d="M25 58Q50 48 75 58" fill="none" stroke="#fffaf0" stroke-width="8"/></svg>`
 };
 icon.east = icon.west.replace('<path', '<path transform="rotate(180 50 50)"');
-const pic = w => `<img alt="" src="data:image/webp;base64,${PICS[w]}">`;
+const pic = w => `<img alt="" data-w="${w}" src="${PICS[w]}">`;
 
 /* Pip is a seed. The sprout on Pip's head shows how Pip feels: it droops when stuck and blooms when happy. */
 const COLOURS = { c0: ['#ff9d3c', '#ffc77d', '#e97a1c'], c1: ['#5cc4c9', '#a5e4e2', '#2e989f'], c2: ['#f27ba8', '#ffbfd6', '#cf4a80'], c3: ['#9a7be0', '#cbb8f5', '#7352c0'], c4: ['#8acb50', '#c8eb9d', '#5f9f2c'], c5: ['#ffd23f', '#fff0a6', '#e0a512'] };
@@ -574,7 +577,9 @@ const locoArt = `<svg viewBox="0 0 170 130" aria-hidden="true"><g transform="tra
 const balloonArt = c => `<svg viewBox="0 0 100 150" aria-hidden="true"><path d="M50 112Q42 128 52 148" stroke="#2a2340" stroke-width="2.5" fill="none" opacity=".5"/><path d="M50 4C82 4 96 30 94 54 90 84 66 104 50 108 34 104 10 84 6 54 4 30 18 4 50 4Z" fill="${c}"/><path d="M42 106H58L62 118H38Z" fill="${c}"/><path d="M24 48Q24 26 42 18" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/></svg>`;
 
 /* ---------- places: scenery behind each game ---------- */
-const cloud = (y, s, t, d, w = 1900) => `<g class="cloud" style="--t:${t}s;--d:-${d}s;--w:${w}px"><path transform="translate(0 ${y}) scale(${s})" d="M20 60Q0 58 4 40 8 24 28 28 36 0 66 8 84-6 104 12 128 6 132 30 152 34 146 52 142 62 124 60Z" fill="#fff" opacity=".9"/></g>`;
+/* Clouds are small elements of their own, so drifting never redraws the whole picture */
+const cloud = (top, w, t, d) => `<svg class="cloud" viewBox="0 -6 154 70" style="top:${top}%;width:${w}vmin;--t:${t}s;--d:-${d}s" aria-hidden="true"><path d="M20 60Q0 58 4 40 8 24 28 28 36 0 66 8 84-6 104 12 128 6 132 30 152 34 146 52 142 62 124 60Z" fill="#fff" opacity=".9"/></svg>`;
+const clouds = () => cloud(6, 27, 90, 20) + cloud(20, 18, 70, 48) + cloud(12, 22, 110, 90);
 const tree = (x, y, s = 1, c = '#4fae55', d = '#3a9148') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 0 -6-60H6L9 0Z" fill="#8a5a33"/><circle cy="-96" r="46" fill="${c}"/><circle cx="-26" cy="-72" r="30" fill="${c}"/><circle cx="28" cy="-74" r="32" fill="${d}"/><circle cx="-12" cy="-112" r="12" fill="#fff" opacity=".18"/></g>`;
 const palm = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-8 0Q10-70 0-130L12-130Q26-66 12 0Z" fill="#a8703d"/>${[-160, -125, -90, -50, -15, 20].map((a, i) => `<path transform="translate(6 -130) rotate(${a})" d="M0 0Q50-26 92 6 46-4 0 0Z" fill="${i % 2 ? '#3f9a4d' : '#57b85a'}"/>`).join('')}<circle cx="0" cy="-122" r="9" fill="#7a4a26"/><circle cx="14" cy="-120" r="9" fill="#7a4a26"/></g>`;
 const flower = (x, y, c, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V-26" stroke="#2b8a5a" stroke-width="5"/>${range(5, i => `<circle cx="${Math.cos(i * 1.257) * 10}" cy="${-34 + Math.sin(i * 1.257) * 10}" r="8" fill="${c}"/>`).join('')}<circle cy="-34" r="6" fill="#ffc23c"/></g>`;
@@ -585,7 +590,7 @@ const LANDS = {
   hills: { sky: ['#f9cfa6', '#fff0cf'], art: `<circle cx="300" cy="250" r="90" fill="#fff3c4"/><path d="M0 620 240 330 430 540 700 250 960 560 1190 340 1600 640V900H0Z" fill="#e39f86"/><path d="M640 316 700 250 757 318 726 330 702 312 674 334Z" fill="#fff6e6"/><path d="M0 690Q300 560 700 650T1600 600V900H0Z" fill="#c9796c"/><path d="M0 800Q700 690 1600 770V900H0Z" fill="#a85a5f"/>${flower(1450, 800, '#ffd86b', 1.5)}${flower(1510, 820, '#fffaf0', 1.2)}` },
   meadow: { sky: ['#b7dcf7', '#ffeedd'], art: `<path d="M330 640A470 470 0 0 1 1270 640" fill="none" stroke="#ff8f7a" stroke-width="30" opacity=".6"/><path d="M360 640A440 440 0 0 1 1240 640" fill="none" stroke="#ffd86b" stroke-width="30" opacity=".6"/><path d="M390 640A410 410 0 0 1 1210 640" fill="none" stroke="#7ccf8a" stroke-width="30" opacity=".6"/><path d="M0 600Q400 480 800 590T1600 560V900H0Z" fill="#a6da7c"/><path d="M0 720Q500 620 1000 700T1600 690V900H0Z" fill="#83c95a"/>${range(16, i => flower(40 + i * 104, 790 + (i * 37) % 80, ['#ff6f4e', '#f58ab5', '#fffaf0', '#9a7be0'][i % 4], 1.1 + (i % 3) * .2)).join('')}` }
 };
-const landArt = k => { const L = LANDS[k]; return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky-${k}" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset=".7" stop-color="${L.sky[1]}"/></linearGradient></defs><rect y="-900" width="1600" height="1800" fill="${L.sky[0]}"/><rect width="1600" height="900" fill="url(#sky-${k})"/>${cloud(70, 1.5, 90, 20)}${cloud(190, 1, 70, 48)}${cloud(120, 1.2, 110, 90)}${L.art}</svg>`; };
+const landArt = k => { const L = LANDS[k]; return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky-${k}" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset=".7" stop-color="${L.sky[1]}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#sky-${k})"/>${L.art}</svg>` + clouds(); };
 
 /* ---------- the map ---------- */
 const PLACES = {
@@ -620,7 +625,7 @@ function drawMap() {
   const path = IDS.map((id, i) => { const [, , x, y] = PLACES[id]; if (!i) return `M60 930Q120 900 ${x} ${y + 14}`; const [, , px, py] = PLACES[IDS[i - 1]]; return `C${(x + px) / 2} ${py + 14} ${(x + px) / 2} ${y + 14} ${x} ${y + 14}`; }).join('');
   const medals = id => LEVELS.map((_, i) => `<svg x="${-50 + i * 34}" y="38" width="32" height="32" viewBox="0 0 100 100">${(stat(id, i).rounds ? icon.star : icon.starOff).replace(/<\/?svg[^>]*>/g, '')}</svg>`).join('');
   w.innerHTML = `<defs><linearGradient id="msky" x2="1" y2=".25"><stop stop-color="#aee6e8"/><stop offset=".3" stop-color="#c9ecd2"/><stop offset=".62" stop-color="#fbd3ab"/><stop offset="1" stop-color="#b7dcf7"/></linearGradient></defs>
-  <rect x="-1000" y="-1200" width="4600" height="2300" fill="url(#msky)"/><circle cx="1500" cy="170" r="70" fill="#fff3c4"/>${cloud(70, 1.4, 120, 10, 2700)}${cloud(150, 1, 90, 50, 2700)}${cloud(40, 1.1, 150, 95, 2700)}${cloud(210, 1.3, 135, 60, 2700)}
+  <rect x="-1000" y="-1200" width="4600" height="2300" fill="url(#msky)"/><circle cx="1500" cy="170" r="70" fill="#fff3c4"/>
   <path d="M1960 520A270 270 0 0 1 2500 520" fill="none" stroke="#ff8f7a" stroke-width="20" opacity=".7"/><path d="M1980 520A250 250 0 0 1 2480 520" fill="none" stroke="#ffd86b" stroke-width="20" opacity=".7"/><path d="M2000 520A230 230 0 0 1 2460 520" fill="none" stroke="#7ccf8a" stroke-width="20" opacity=".7"/>
   <path d="M-1000 400H860V1100H-1000Z" fill="#3cb7bf"/><path d="M-1000 440H820" stroke="#fff" stroke-width="6" stroke-dasharray="70 120" opacity=".35"/><path d="M-1000 500H790" stroke="#fff" stroke-width="6" stroke-dasharray="40 170" opacity=".35"/>
   <path d="M1300 520 1480 250 1600 400 1760 190 1920 420 2020 320 2200 560Z" fill="#e39f86"/><path d="M1716 252 1760 190 1804 250 1780 264 1760 246 1738 268Z" fill="#fff6e6"/>
@@ -666,16 +671,16 @@ function pickLevel(id) {
 let turning = false;
 async function go(id, setup, from) {
   if (turning) return; turning = true; const w = $('#wipe'), [x, y] = from || [innerWidth / 2, innerHeight / 2], at = `at ${x}px ${y}px`;
-  w.style.background = pick(['#ff6f4e', '#2ba6b0', '#6dbe4b', '#ffc23c']); sfx.whoosh();
-  await w.animate([{ clipPath: `circle(0 ${at})` }, { clipPath: `circle(150vmax ${at})` }], { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished;
+  w.style.background = pick(['#ff6f4e', '#2ba6b0', '#6dbe4b', '#ffc23c']); sfx.whoosh(); w.style.display = 'block';
+  await w.animate([{ clipPath: `circle(0 ${at})` }, { clipPath: `circle(150vmax ${at})` }], { duration: 380, easing: 'ease-in' }).finished;
   scene++; $$('.sheet').forEach(s => s.classList.remove('on')); $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   try { setup && setup(); } finally {
     turning = false;
-    w.animate([{ clipPath: 'circle(150vmax at 50% 50%)' }, { clipPath: 'circle(0 at 50% 50%)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+    w.animate([{ clipPath: 'circle(150vmax at 50% 50%)' }, { clipPath: 'circle(0 at 50% 50%)' }], { duration: 420, easing: 'ease-out' }).onfinish = () => { w.style.display = 'none'; };
   }
 }
 let greeted = false;
-const toMap = () => { hush(); go('map', () => { drawMap(); const n = nextUp(); scrollMap(mapX(greeted ? pipAt : n), false); arrows(); if (!greeted) placePip(n); say(...(greeted ? ['map'] : ['welcome', 'p_hello', 'map'])); greeted = true; mood('wave', 2500); }); };
+const toMap = () => { hush(); save.open = null; keep(); go('map', () => { drawMap(); const n = nextUp(); scrollMap(mapX(greeted ? pipAt : n), false); arrows(); if (!greeted) placePip(n); say(...(greeted ? ['map'] : ['welcome', 'p_hello', 'map'])); greeted = true; mood('wave', 2500); }); };
 
 /* ---------- a round of any game ----------
    GAMES[id].build(q) draws one question and returns it to the child. It calls
@@ -683,10 +688,11 @@ const toMap = () => { hush(); go('map', () => { drawMap(); const n = nextUp(); s
      q.right(el)           when it is solved
      q.wrong(el, help)     on a miss: first a gentle retry, from the second miss the game shows how (help) */
 let R = null;
-function play(id, lv) {
+function play(id, lv, back) {
   const g = GAMES[id];
   go('game', () => {
     R = { id, lv, n: -1, total: g.total || 5, stars: 0, first: 0, results: [], store: {}, seen: new Set() };
+    if (back && !g.keepsStage) { R.n = back.results.length - 1; R.results = back.results; R.stars = back.stars; R.first = back.first; }
     $('#game .bg').innerHTML = landArt(PLACES[id][1]); $('#guide').innerHTML = pipArt(); $('#guide').style.display = g.noGuide ? 'none' : ''; drawVine(); nextQuestion();
   });
 }
@@ -697,7 +703,8 @@ function drawVine() {
     range(n, i => { const r = R.results[i]; return `<g transform="translate(${x(i)} ${y(i)})">${r ? range(6, k => `<circle class="pop" cx="${Math.cos(k * 1.047) * 13}" cy="${Math.sin(k * 1.047) * 13}" r="10" fill="${r === 2 ? '#ff6f4e' : '#f58ab5'}"/>`).join('') + '<circle r="9" fill="#ffc23c"/>' : `<circle r="${i === R.results.length ? 15 : 11}" fill="#fffaf0" stroke="#2b8a5a" stroke-width="5"/>`}</g>`; }).join('');
 }
 async function nextQuestion() {
-  R.n++; const box = $('#play'), g = GAMES[R.id], me = R; let misses = 0, over = false, line = [], idle;
+  R.n++; save.open = { id: R.id, lv: R.lv, results: R.results, stars: R.stars, first: R.first, at: Date.now() }; keep();
+  const box = $('#play'), g = GAMES[R.id], me = R; let misses = 0, over = false, line = [], idle;
   if (R.n && !g.keepsStage) { box.classList.add('out'); await wait(250); }
   box.classList.remove('out'); box.classList.add('in'); box.innerHTML = ''; box.style.paddingBottom = '';
   const restIdle = () => { clearTimeout(idle); const s = scene; idle = setTimeout(() => { if (s === scene && !over && !document.hidden) { mood('wave', 2400, [$('#guide')]); say(...line); } }, 14000); };
@@ -995,6 +1002,7 @@ const GAMES = {
 
 /* ---------- the reward after a round ---------- */
 async function finish(r) {
+  save.open = null;
   const s = stat(r.id, r.lv), clean = r.id === 'memory' ? (r.perfect ? 5 : 3) : r.first; s.rounds++; s.asked += r.id === 'memory' ? 0 : r.total; s.right += r.id === 'memory' ? 0 : r.first; s.best = Math.max(s.best, clean);
   const won = r.id === 'memory' ? r.bonus : r.stars; save.stars += won; save.rounds++; save.pod++;
   let friend = -1; if (save.pod >= 3) { save.pod = 0; const left = FRIENDS.map((_, i) => i).filter(i => !save.friends.includes(i)); if (left.length) { friend = left[0]; save.friends.push(friend); } }
@@ -1066,7 +1074,7 @@ function drawAdults(sure = false) {
   const weak = IDS.flatMap(id => [0, 1, 2].map(l => ({ id, l, s: stat(id, l) }))).filter(x => x.s.asked >= 5 && x.s.right / x.s.asked < .7).sort((a, b) => a.s.right / a.s.asked - b.s.right / b.s.asked)[0];
   $('#adults .card').innerHTML = `<h2>For grown-ups</h2><p>${weak ? `Worth practising next: <b>${PLACES[weak.id][0]}, ${LEVELS[weak.l]}</b>. ` : ''}The table shows rounds played, and how often the first answer was right.</p><table><tr><th>Game</th>${LEVELS.map(l => `<th>${l}</th>`).join('')}</tr>${rows}</table>
   <div class="opts">${[['voice', 'Voice'], ['music', 'Music'], ['sfx', 'Sounds']].map(([k, n]) => `<button data-o="${k}" aria-pressed="${save.opts[k]}">${n} ${save.opts[k] ? 'on' : 'off'}</button>`).join('')}<button id="wipeall">${sure ? 'Really erase all progress?' : 'Start over'}</button><button id="shut" style="background:var(--coral);color:#fff">Close</button></div>
-  <p style="margin:16px 0 0;font-size:13px">Progress is kept on this device only. Pictures: Fluent Emoji by Microsoft (MIT). Voice: Kokoro (Apache 2.0). Fonts: Grandstander and Andika (OFL).</p>`;
+  <p style="margin:16px 0 0;font-size:13px">Progress is kept on this device only.${save.restarts ? ` The device closed the page during a game: ${save.restarts} times.` : ''} Pictures: Fluent Emoji by Microsoft (MIT). Voice: Kokoro (Apache 2.0). Fonts: Grandstander and Andika (OFL).</p>`;
   $$('#adults [data-o]').forEach(b => b.onclick = () => { const k = b.dataset.o; save.opts[k] = !save.opts[k]; if (k === 'voice') hush(); keep(); drawAdults(); });
   $('#shut').onclick = () => $('#adults').classList.remove('on');
   $('#wipeall').onclick = () => { if (!sure) return drawAdults(true); const o = save.opts; save = fresh(); save.opts = o; keep(); $('#adults').classList.remove('on'); pipAt = 'count'; drawMap(); drawPips(); scrollMap(0); };
@@ -1074,13 +1082,19 @@ function drawAdults(sure = false) {
 
 /* ---------- start ---------- */
 async function boot() {
-  const data = id => JSON.parse($('#' + id).textContent || '{}'); PICS = data('pic-data'); VOICE = data('voice-data'); const fonts = data('font-data');
+  const data = id => { const e = $('#' + id), d = JSON.parse(e.textContent || '{}'); e.remove(); return d; }; PICS = data('pic-data');
+  /* one shared picture per word, instead of a new copy each time it is shown */
+  for (const w in PICS) PICS[w] = URL.createObjectURL(new Blob([Uint8Array.from(atob(PICS[w]), c => c.charCodeAt(0))], { type: 'image/webp' })); VOICE = data('voice-data'); const fonts = data('font-data');
   await Promise.all(Object.entries(fonts).map(async ([name, b64]) => { try { document.fonts.add(await new FontFace(name, `url(data:font/woff2;base64,${b64})`, { weight: name === 'Andika' ? '700' : '100 900' }).load()); } catch { /* the system font is fine */ } }));
   for (const [id, ic] of [['home', 'home'], ['again', 'ear'], ['tohouse', 'hat'], ['househome', 'home'], ['west', 'west'], ['east', 'east']]) $('#' + id).innerHTML = icon[ic];
   $('#hold').innerHTML = `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg>` + icon.cog; $('#hold').lastElementChild.style.position = 'absolute';
   $('#title .bg').innerHTML = landArt('beach'); let i = 0; $('#logo').innerHTML = ["Pip's", 'Island'].map(w => `<div>${[...w].map(c => `<span style="--i:${i++}">${c}</span>`).join('')}</div>`).join('');
+  $('#mapscroll').insertAdjacentHTML('afterend', clouds());
   drawPips(); mood('wave', 3000);
-  $('#go').onclick = () => { startAudio(); sfx.right(); toMap(); };
+  /* pagehide marks a normal goodbye; without it the device closed the page by itself */
+  addEventListener('pagehide', () => { if (save.open) { save.open.left = true; keep(); } }); addEventListener('pageshow', () => { if (save.open) save.open.left = false; });
+  const back = save.open; save.open = null; if (back && !back.left) save.restarts++; keep();
+  $('#go').onclick = () => { startAudio(); sfx.right(); if (back && GAMES[back.id] && Date.now() - back.at < 9e5) { greeted = true; pipAt = back.id; play(back.id, back.lv, back); } else toMap(); };
   $('#home').onclick = () => { sfx.tap(); toMap(); }; $('#househome').onclick = () => { sfx.tap(); toMap(); };
   $('#again').onclick = $('#guide').onclick = () => { sfx.tap(); R?.q?.repeat(); };
   $('#tohouse').onclick = () => { sfx.tap(); hush(); go('house', () => { drawHouse(); say('house'); }); };
